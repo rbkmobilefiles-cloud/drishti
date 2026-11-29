@@ -70,7 +70,7 @@ th{color:var(--mu);font-weight:500}.up{color:var(--up)}.dn{color:var(--dn)}.pv t
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const f=n=>n==null||isNaN(n)?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2});
 const TFS=['D','W','M','Q','Y','5Y'],TFC={D:'#d97706',W:'#7c3aed',M:'#0891b2',Q:'#db2777',Y:'#65a30d','5Y':'#64748b'},EMAC=['#2563eb','#f59e0b','#10b981','#a855f7','#ef4444'];
-let man=null,daily=[],view=[],extra=[],plines=[],levels=[];
+let man=null,daily=[],view=[],extra=[],plines=[],levels=[],skipped=0;
 function cv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 const chart=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:cv('--card')},textColor:cv('--mu')},grid:{vertLines:{color:cv('--grid')},horzLines:{color:cv('--grid')}},rightPriceScale:{borderColor:cv('--bd')},timeScale:{borderColor:cv('--bd')}});
 const cs=chart.addCandlestickSeries({upColor:'#16a34a',downColor:'#dc2626',borderVisible:false,wickUpColor:'#16a34a',wickDownColor:'#dc2626'});
@@ -109,12 +109,13 @@ const tr=(a,b)=>a&&b?(P(a)>P(b)?'ASCENDING':P(a)<P(b)?'DESCENDING':'FLAT'):'—'
 const cls=t=>t==='ASCENDING'||t==='ABOVE (UP)'?'up':t==='DESCENDING'||t==='BELOW (DOWN)'?'dn':'';
 function table(head,rows,cell){return'<table><tr><th>'+head[0]+'</th>'+head.slice(1).map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr class="'+(r.cls||'')+'"><td>'+r.label+'</td>'+r.cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>'}
 
-function render(){
+function render(){try{draw()}catch(e){$('#meta').textContent='Draw error: '+(e&&e.message||e)}}
+function draw(){
  extra.forEach(s=>chart.removeSeries(s));extra=[];plines.forEach(l=>cs.removePriceLine(l));plines=[];levels=[];
  if(!daily.length)return;
  const tf=$('#tf').value,mode=$('#mode').value;view=agg(tf);
  cs.setData(view);vs.setData(view.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(22,163,74,.35)':'rgba(220,38,38,.35)'})));
- const last=daily[daily.length-1];$('#meta').textContent=$('#sym').value.replace(/_/g,' ')+' · '+daily.length+' daily bars · last '+last.time+' close '+f(last.close);
+ const last=daily[daily.length-1];$('#meta').textContent=$('#sym').value.replace(/_/g,' ')+' · '+daily.length+' daily bars · last '+last.time+' close '+f(last.close)+(skipped?' · '+skipped+' bad/duplicate rows removed':'');
  $('#ema').value.split(',').map(x=>parseInt(x)).filter(x=>x>0).slice(0,5).forEach((n,i)=>{const s=chart.addLineSeries({color:EMAC[i],lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'EMA'+n});s.setData(ema(view,n));extra.push(s)});
  let tmL=null;if($('#ton').checked&&view.length>30){const t=trendMagic(view,+$('#tc').value||20,+$('#ta').value||5,+$('#tm').value||1);
   const s=chart.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,title:'TM'});s.setData(t.map(({time,value,color})=>({time,value,color})));extra.push(s);tmL=t[t.length-1]}
@@ -148,7 +149,11 @@ function plan(c,tm){const el=$('#plan');levels.sort((a,b)=>a.price-b.price);
 
 async function load(kind,name){
  try{const r=await fetch('data/'+kind+'/'+encodeURIComponent(name)+'.csv');if(!r.ok)throw 0;const t=await r.text();
-  daily=t.trim().split('\n').slice(1).map(l=>{const a=l.split(',');return{time:a[0],open:+a[1],high:+a[2],low:+a[3],close:+a[4],volume:+a[5]}}).filter(b=>b.close>0&&b.high>=b.low);
+  const raw=t.trim().split(/\r?\n/).slice(1).map(l=>{const a=l.split(',');return{time:(a[0]||'').trim(),open:+a[1],high:+a[2],low:+a[3],close:+a[4],volume:+a[5]||0}});
+  const byTime=new Map();
+  for(const b of raw){if(!/^\d{4}-\d{2}-\d{2}$/.test(b.time)||![b.open,b.high,b.low,b.close].every(Number.isFinite)||b.open<=0||b.close<=0||b.high<=0||b.low<=0)continue;
+   b.high=Math.max(b.high,b.open,b.close);b.low=Math.min(b.low,b.open,b.close);byTime.set(b.time,b)}
+  daily=[...byTime.values()].sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);skipped=raw.length-daily.length;
   if(daily.length<2)throw 0;try{localStorage.setItem('dr_last',kind+'|'+name)}catch(e){}render()}
  catch(e){$('#meta').textContent='Could not load '+name+'. Check the name.'}}
 function fillList(){$('#dl').innerHTML=(man[$('#kind').value]||[]).map(n=>'<option value="'+n+'">').join('')}
