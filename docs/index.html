@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drishti</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#dfe3e8;--up:#12803c;--dn:#d1291f;--ac:#1d4ed8;--grid:#eceff3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#151a21;--tx:#e7eaef;--mu:#8a93a2;--bd:#262d38;--up:#2fbf71;--dn:#f06a60;--ac:#6ea0ff;--grid:#1d232c}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#151a21;--tx:#e7eaef;--mu:#8a93a2;--bd:#262d38;--up:#2fbf71;--dn:#f06a60;--ac:#6ea0ff;--grid:#1d232c}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1250px;margin:0 auto;padding:12px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{font-size:18px;margin:0;font-weight:650}.sub{color:var(--mu);font-size:12px;font-weight:400}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:10px}
+#chart{height:min(60vh,540px);min-height:330px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+label{display:inline-flex;gap:5px;align-items:center;font-size:13px}
+input[type=text],input[type=number],select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;font:inherit}
+input[type=number]{width:66px}input#ema{width:100px}input#sym{width:170px}
+button{background:transparent;color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}
+h2{font-size:14px;margin:0 0 6px}.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+th,td{text-align:right;padding:4px 7px;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:500}.up{color:var(--up)}.dn{color:var(--dn)}.pv td:first-child{font-weight:600}
+.note{color:var(--mu);font-size:12px;margin-top:6px}
+</style></head>
+<body><div class="wrap">
+<header>
+ <div><h1>Drishti <span class="sub">दृष्टि · your market view</span></h1><div class="sub" id="meta">Loading...</div></div>
+ <div class="row"><span class="sub" id="upd"></span><button id="theme">Theme</button></div>
+</header>
+
+<div class="card row">
+ <label>Type <select id="kind"><option value="indices">Index</option><option value="stocks">Stock</option></select></label>
+ <label>Name <input type="text" id="sym" list="dl" placeholder="type to search" autocomplete="off"></label><datalist id="dl"></datalist>
+ <label>Timeframe <select id="tf"><option value="D">Daily</option><option value="W">Weekly</option><option value="M">Monthly</option></select></label>
+ <label>Levels <select id="mode"><option value="active">Active period</option><option value="next">Next period (developing)</option></select></label>
+</div>
+
+<div class="card"><div id="chart"></div></div>
+
+<div class="card">
+ <div class="row"><b>Pivots / CPR on chart</b>
+  <label><input type="checkbox" class="pv" value="D" checked>D</label><label><input type="checkbox" class="pv" value="W" checked>W</label>
+  <label><input type="checkbox" class="pv" value="M">M</label><label><input type="checkbox" class="pv" value="Q">Q</label>
+  <label><input type="checkbox" class="pv" value="Y">Y</label><label><input type="checkbox" class="pv" value="5Y">5Y</label></div>
+ <div class="row" style="margin-top:8px"><b>Gann SQ9</b><label><input type="checkbox" id="gon" checked>Show</label>
+  <label>Step <select id="gst"><option value="0.125">45°</option><option value="0.25" selected>90°</option><option value="0.5">180°</option></select></label>
+  <b>EMA</b><input type="text" id="ema" value="20,50,200">
+  <b>TrendMagic</b><label><input type="checkbox" id="ton" checked>Show</label>
+  <label>CCI<input type="number" id="tc" value="20"></label><label>ATR<input type="number" id="ta" value="5"></label><label>Mult<input type="number" id="tm" value="1" step="0.1"></label></div>
+</div>
+
+<div class="g">
+ <div class="card"><h2>CPR matrix</h2><div class="tw" id="matrix"></div></div>
+ <div class="card"><h2>Gann support / resistance</h2><div class="tw" id="gann"></div></div>
+ <div class="card"><h2>Swing plan (next session)</h2><div id="plan" class="sub"></div><div class="note">Rule-based levels from your toolkit. A plan to review, not advice or a guarantee.</div></div>
+</div>
+<div class="g">
+ <div class="card"><h2>Traditional pivots</h2><div class="tw" id="t1"></div></div>
+ <div class="card"><h2>Camarilla pivots</h2><div class="tw" id="t2"></div></div>
+ <div class="card"><h2>Fibonacci pivots</h2><div class="tw" id="t3"></div></div>
+</div>
+<div class="card note">Levels come from daily data. A dash means the data does not yet cover that whole period (Yearly and 5-Year need long history). Prices are as traded, not adjusted for splits or bonus issues.</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const f=n=>n==null||isNaN(n)?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const TFS=['D','W','M','Q','Y','5Y'],TFC={D:'#d97706',W:'#7c3aed',M:'#0891b2',Q:'#db2777',Y:'#65a30d','5Y':'#64748b'},EMAC=['#2563eb','#f59e0b','#10b981','#a855f7','#ef4444'];
+let man=null,daily=[],view=[],extra=[],plines=[],levels=[];
+function cv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const chart=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:cv('--card')},textColor:cv('--mu')},grid:{vertLines:{color:cv('--grid')},horzLines:{color:cv('--grid')}},rightPriceScale:{borderColor:cv('--bd')},timeScale:{borderColor:cv('--bd')}});
+const cs=chart.addCandlestickSeries({upColor:'#16a34a',downColor:'#dc2626',borderVisible:false,wickUpColor:'#16a34a',wickDownColor:'#dc2626'});
+const vs=chart.addHistogramSeries({priceScaleId:'',priceFormat:{type:'volume'}});vs.priceScale().applyOptions({scaleMargins:{top:0.85,bottom:0}});
+function themeChart(){chart.applyOptions({layout:{background:{color:cv('--card')},textColor:cv('--mu')},grid:{vertLines:{color:cv('--grid')},horzLines:{color:cv('--grid')}},rightPriceScale:{borderColor:cv('--bd')},timeScale:{borderColor:cv('--bd')}})}
+$('#theme').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-color-scheme: dark)').matches,c=r.dataset.theme||(d?'dark':'light');r.dataset.theme=c==='dark'?'light':'dark';themeChart()};
+
+function key(t,tf){const d=new Date(t+'T00:00:00Z'),y=d.getUTCFullYear(),m=d.getUTCMonth();
+ if(tf==='W'){d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
+ if(tf==='M')return y+'-'+String(m+1).padStart(2,'0');if(tf==='Q')return y+'-Q'+(Math.floor(m/3)+1);
+ if(tf==='Y')return''+y;if(tf==='5Y')return''+Math.floor(y/5)*5;return t}
+function startOf(k,tf){if(tf==='W')return k;if(tf==='M')return k+'-01';
+ if(tf==='Q'){const[y,q]=k.split('-Q');return y+'-'+String((q-1)*3+1).padStart(2,'0')+'-01'}return k+'-01-01'}
+function agg(tf){if(tf==='D')return daily.map(b=>({...b,k:b.time}));const m=new Map();
+ for(const b of daily){const k=key(b.time,tf),e=m.get(k);
+  if(!e)m.set(k,{k,time:b.time,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume});
+  else{e.high=Math.max(e.high,b.high);e.low=Math.min(e.low,b.low);e.close=b.close;e.volume+=b.volume}}
+ return[...m.values()]}
+function info(tf){const p=agg(tf),i=p.length-1,first=new Date(daily[0].time).getTime();
+ const ok=x=>x&&(tf==='D'||first<=new Date(startOf(x.k,tf)+'T00:00:00Z').getTime()+4*864e5);
+ const A=p[i-1],B=p[i-2],N=p[i];return{tf,A:ok(A)?A:null,B:ok(B)?B:null,N:ok(N)?N:null}}
+const P=h=>(h.high+h.low+h.close)/3;
+function trad(h){const p=P(h),bc=(h.high+h.low)/2,r=h.high-h.low;return{R2:p+r,R1:2*p-h.low,TC:2*p-bc,P:p,BC:bc,S1:2*p-h.high,S2:p-r}}
+function cam(h){const r=h.high-h.low,c=h.close,r5=h.high/h.low*c;return{R5:r5,R4:c+r*1.1/2,R3:c+r*1.1/4,S3:c-r*1.1/4,S4:c-r*1.1/2,S5:c-(r5-c)}}
+function fib(h){const p=P(h),bc=(h.high+h.low)/2,r=h.high-h.low;return{R2:p+0.618*r,R1:p+0.382*r,TC:2*p-bc,P:p,BC:bc,S1:p-0.382*r,S2:p-0.618*r}}
+
+function ema(a,n){const k=2/(n+1);let e=null;return a.map(b=>{e=e===null?b.close:b.close*k+e*(1-k);return{time:b.time,value:e}})}
+function trendMagic(d,cp,ap,m){const tp=d.map(x=>(x.high+x.low+x.close)/3),tr=d.map((x,i)=>i?Math.max(x.high-x.low,Math.abs(x.high-d[i-1].close),Math.abs(x.low-d[i-1].close)):x.high-x.low),out=[];let prev=null;
+ for(let i=Math.max(cp,ap)-1;i<d.length;i++){let s=0;for(let j=i-cp+1;j<=i;j++)s+=tp[j];const ma=s/cp;let dv=0;for(let j=i-cp+1;j<=i;j++)dv+=Math.abs(tp[j]-ma);dv/=cp;
+  const cci=dv?(tp[i]-ma)/(0.015*dv):0;let a=0;for(let j=i-ap+1;j<=i;j++)a+=tr[j];a/=ap;
+  const up=d[i].low-a*m,dn=d[i].high+a*m;let v=cci>=0?((prev!==null&&up<prev)?prev:up):((prev!==null&&dn>prev)?prev:dn);
+  prev=v;out.push({time:d[i].time,value:v,color:cci>=0?'#2563eb':'#dc2626',bull:cci>=0})}return out}
+
+function addLine(price,color,title,style,w){plines.push(cs.createPriceLine({price,color,lineWidth:w||1,lineStyle:style,axisLabelVisible:true,title}))}
+const tr=(a,b)=>a&&b?(P(a)>P(b)?'ASCENDING':P(a)<P(b)?'DESCENDING':'FLAT'):'—';
+const cls=t=>t==='ASCENDING'||t==='ABOVE (UP)'?'up':t==='DESCENDING'||t==='BELOW (DOWN)'?'dn':'';
+function table(head,rows,cell){return'<table><tr><th>'+head[0]+'</th>'+head.slice(1).map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr class="'+(r.cls||'')+'"><td>'+r.label+'</td>'+r.cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>'}
+
+function render(){
+ extra.forEach(s=>chart.removeSeries(s));extra=[];plines.forEach(l=>cs.removePriceLine(l));plines=[];levels=[];
+ if(!daily.length)return;
+ const tf=$('#tf').value,mode=$('#mode').value;view=agg(tf);
+ cs.setData(view);vs.setData(view.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(22,163,74,.35)':'rgba(220,38,38,.35)'})));
+ const last=daily[daily.length-1];$('#meta').textContent=$('#sym').value.replace(/_/g,' ')+' · '+daily.length+' daily bars · last '+last.time+' close '+f(last.close);
+ $('#ema').value.split(',').map(x=>parseInt(x)).filter(x=>x>0).slice(0,5).forEach((n,i)=>{const s=chart.addLineSeries({color:EMAC[i],lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'EMA'+n});s.setData(ema(view,n));extra.push(s)});
+ let tmL=null;if($('#ton').checked&&view.length>30){const t=trendMagic(view,+$('#tc').value||20,+$('#ta').value||5,+$('#tm').value||1);
+  const s=chart.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,title:'TM'});s.setData(t.map(({time,value,color})=>({time,value,color})));extra.push(s);tmL=t[t.length-1]}
+ const inf=TFS.map(info),X=t=>mode==='next'?t.N:t.A,sel=$$('.pv:checked').map(c=>c.value);
+ inf.forEach(t=>{if(!sel.includes(t.tf)||!X(t))return;const p=trad(X(t));
+  ['R2','R1','TC','P','BC','S1','S2'].forEach(k=>{const c=k==='TC'||k==='P'||k==='BC';addLine(p[k],TFC[t.tf],t.tf+' '+k,c?0:2,c?2:1);levels.push({price:p[k],label:t.tf+' '+k})})});
+ // Gann on a fixed grid of square roots
+ const st=+$('#gst').value,root=Math.sqrt(last.close),m0=Math.floor(root/st),gs=[],gr=[];
+ for(let j=0;j<5;j++){gs.push(Math.pow((m0-j)*st,2));gr.push(Math.pow((m0+1+j)*st,2))}
+ if($('#gon').checked)[...gs,...gr].forEach((v,i)=>{addLine(v,'#9ca3af','Gann',1,1);levels.push({price:v,label:'Gann'})});
+ $('#gann').innerHTML=table(['Level','Support','Current','Resistance'],gs.map((s,i)=>({label:i+1,cells:[f(Math.round(s)),i===0?'<b>'+f(last.close)+'</b>':'-',f(Math.round(gr[i]))]})));
+ // CPR matrix + pivot tables
+ $('#matrix').innerHTML=table(['Timeframe','CPR trend','Pivot (P)','Price vs CPR','Next period CPR'],inf.map(t=>{const x=X(t),p=x?trad(x):null;
+  const ps=!p?'—':last.close>p.TC&&last.close>p.BC?'ABOVE (UP)':last.close<p.BC&&last.close<p.TC?'BELOW (DOWN)':'INSIDE';const a=tr(t.A,t.B),n=tr(t.N,t.A);
+  return{label:t.tf,cells:[a==='—'?'—':'<span class="'+cls(a)+'">'+a+'</span>',p?f(p.P):'—','<span class="'+cls(ps)+'">'+ps+'</span>','<span class="'+cls(n)+'">'+n+'</span>']}}));
+ const mk=(fn,keys)=>table(['Level',...TFS],keys.map(k=>({label:k,cls:k==='P'?'pv':'',cells:inf.map(t=>X(t)?f(fn(X(t))[k]):'—')})));
+ $('#t1').innerHTML=mk(trad,['R2','R1','TC','P','BC','S1','S2']);$('#t2').innerHTML=mk(cam,['R5','R4','R3','S3','S4','S5']);$('#t3').innerHTML=mk(fib,['R2','R1','TC','P','BC','S1','S2']);
+ plan(last.close,tmL);
+ chart.timeScale().setVisibleLogicalRange({from:Math.max(0,view.length-120),to:view.length+8})}
+
+function plan(c,tm){const el=$('#plan');levels.sort((a,b)=>a.price-b.price);
+ const up=levels.filter(l=>l.price>c),dn=levels.filter(l=>l.price<=c).reverse();
+ if(!tm){el.textContent='Turn on TrendMagic to get a directional plan.';return}
+ const bull=tm.bull,fwd=bull?up:dn,back=bull?dn:up;
+ if(fwd.length<3||!back.length){el.textContent='Not enough levels around price. Show more pivot timeframes or Gann.';return}
+ const trig=fwd[0],sl0=back[0].price,sl=bull?Math.max(sl0,tm.value):Math.min(sl0,tm.value),lad=fwd.slice(0,5),risk=Math.abs(trig.price-sl),rr=risk?Math.abs(lad[1].price-trig.price)/risk:0;
+ addLine(trig.price,'#1d4ed8','Entry trigger',0,2);addLine(sl,'#dc2626','Stoploss',0,2);
+ let rows='<tr><td>Crosses '+f(lad[0].price)+' ('+lad[0].label+')</td><td>Enter. Stop at '+f(sl)+'</td></tr>';
+ for(let i=1;i<lad.length;i++)rows+='<tr><td>Crosses '+f(lad[i].price)+' ('+lad[i].label+')</td><td>Move stop to '+f(lad[i-1].price)+'</td></tr>';
+ el.innerHTML='<div><b class="'+(bull?'up':'dn')+'">'+(bull?'Long bias':'Short bias')+'</b> (TrendMagic '+(bull?'blue':'red')+')</div><div style="margin:4px 0">Entry trigger: <b>'+f(trig.price)+'</b> · Stoploss: <b>'+f(sl)+'</b> · Risk '+f(risk)+' · First target reward:risk '+rr.toFixed(2)+'</div><div class="tw"><table><tr><th>When</th><th>Action</th></tr>'+rows+'</table></div>'}
+
+async function load(kind,name){
+ try{const r=await fetch('data/'+kind+'/'+encodeURIComponent(name)+'.csv');if(!r.ok)throw 0;const t=await r.text();
+  daily=t.trim().split('\n').slice(1).map(l=>{const a=l.split(',');return{time:a[0],open:+a[1],high:+a[2],low:+a[3],close:+a[4],volume:+a[5]}}).filter(b=>b.close>0&&b.high>=b.low);
+  if(daily.length<2)throw 0;try{localStorage.setItem('dr_last',kind+'|'+name)}catch(e){}render()}
+ catch(e){$('#meta').textContent='Could not load '+name+'. Check the name.'}}
+function fillList(){$('#dl').innerHTML=(man[$('#kind').value]||[]).map(n=>'<option value="'+n+'">').join('')}
+$('#kind').onchange=()=>{fillList();$('#sym').value=''};
+$('#sym').onchange=()=>{const v=$('#sym').value.trim();if(v)load($('#kind').value,v)};
+['tf','mode','gon','gst','ema','ton','tc','ta','tm'].forEach(i=>$('#'+i).addEventListener('change',render));$$('.pv').forEach(c=>c.addEventListener('change',render));
+(async()=>{try{man=await(await fetch('data/manifest.json')).json()}catch(e){$('#meta').textContent='No data yet. Run the data update on GitHub first.';return}
+ $('#upd').textContent='Data updated '+man.updated;let k='indices',n='Nifty_50';
+ try{const s=(localStorage.getItem('dr_last')||'').split('|');if(s[1]){k=s[0];n=s[1]}}catch(e){}
+ if(!(man[k]||[]).includes(n)){k='indices';n=man.indices.includes('Nifty_50')?'Nifty_50':(man.indices[0]||'')}
+ $('#kind').value=k;fillList();$('#sym').value=n;if(n)load(k,n)})();
+</script></body></html>
