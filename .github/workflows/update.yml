@@ -1,0 +1,36 @@
+name: Update Drishti data
+
+on:
+  schedule:
+    - cron: "30 14 * * 1-5"   # 8:00 PM IST, Monday to Friday
+    - cron: "0 17 * * 1-5"    # 10:30 PM IST, picks up late NSE files
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days back to fetch (30 for a test, 400 for full history)"
+        default: "30"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drishti-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download NSE data
+        run: python drishti_data.py ${{ github.event.inputs.days || '5' }}
+      - name: Save data
+        run: |
+          git config user.name "drishti-bot"
+          git config user.email "drishti-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Data update $(date -u +%F)" && git push)
